@@ -1,0 +1,179 @@
+"""
+Nombre: [JHOAN ALEJANDRO LARRARTE]
+Grupo: [601]
+Programa: Ingeniería de Telecomunicaciones
+Centro: CEAD Popayán - ECBTI (UNAD)
+
+Problema 5: Cálculo de horas semanales y clasificación de jornada laboral.
+Formato de matriz: [Nombre del recurso, Lunes, Martes, Miércoles, Jueves, Viernes]
+"""
+
+import math
+
+DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"]
+NUM_RECURSOS = 4
+UMBRAL_HORAS = 40.0
+
+
+def calcular_total_horas(horas_diarias: list[float]) -> float:
+    """Suma las horas trabajadas de lunes a viernes para un recurso."""
+    return sum(horas_diarias)
+
+
+def clasificar_jornada(total_horas: float, umbral: float = UMBRAL_HORAS) -> str:
+    """Clasifica la jornada según el umbral semanal (por defecto 40 horas)."""
+    if total_horas > umbral:
+        return "Sobretiempo"
+    return "Horario estándar"
+
+
+def solicitar_nombre_recurso(indice: int) -> str:
+    """Solicita y valida que el nombre del recurso no esté vacío."""
+    while True:
+        nombre = input(f"Ingrese el nombre del recurso #{indice}: ").strip()
+        if nombre:
+            return nombre
+        print("Error: el nombre no puede estar vacío. Intente de nuevo.")
+
+
+def solicitar_horas_dia(dia: str, nombre_recurso: str) -> float:
+    """Solicita horas por teclado y rechaza valores no numéricos o negativos."""
+    while True:
+        entrada = input(f"  Horas de {dia} para {nombre_recurso}: ").strip().replace(",", ".")
+        try:
+            horas = float(entrada)
+        except ValueError:
+            print("Error: ingrese un valor numérico válido (ejemplo: 8 o 7.5).")
+            continue
+
+        if math.isnan(horas) or math.isinf(horas):
+            print("Error: el valor ingresado no es un número finito válido.")
+            continue
+
+        if horas < 0:
+            print("Error: las horas trabajadas no pueden ser negativas.")
+            continue
+
+        return horas
+
+
+def capturar_matriz_teclado(num_recursos: int = NUM_RECURSOS) -> list[list]:
+    """Construye la matriz con los datos ingresados por teclado."""
+    matriz = []
+    print("\n" + "=" * 60)
+    print(f"REGISTRO DE HORAS SEMANALES ({num_recursos} RECURSOS)")
+    print("=" * 60)
+
+    for i in range(1, num_recursos + 1):
+        print(f"\n--- Recurso {i} de {num_recursos} ---")
+        nombre = solicitar_nombre_recurso(i)
+        fila = [nombre]
+
+        for dia in DIAS_SEMANA:
+            horas_dia = solicitar_horas_dia(dia, nombre)
+            fila.append(horas_dia)
+
+        matriz.append(fila)
+
+    return matriz
+
+
+def imprimir_matriz(matriz: list[list]) -> None:
+    """Imprime la matriz completa con el nombre y las horas de cada día."""
+    print("\n" + "=" * 86)
+    print("MATRIZ DE HORAS TRABAJADAS [Nombre, Lunes, Martes, Miércoles, Jueves, Viernes]")
+    print("=" * 86)
+    print(f"{'No':<4} {'RECURSO':<16} {'LUN':<7} {'MAR':<7} {'MIÉ':<7} {'JUE':<7} {'VIE':<7}")
+    print("-" * 86)
+
+    for idx, fila in enumerate(matriz, start=1):
+        nombre = fila[0]
+        h = [f"{valor:g}" for valor in fila[1:6]]
+        print(f"{idx:<4} {nombre:<16} {h[0]:<7} {h[1]:<7} {h[2]:<7} {h[3]:<7} {h[4]:<7}")
+
+    print("\nEstructura de lista/matriz:")
+    for fila in matriz:
+        print(" ", [fila[0]] + [float(f"{x:g}") for x in fila[1:6]])
+    print("=" * 86)
+
+
+def procesar_matriz_horas(matriz: list[list]) -> tuple[list[dict], dict[str, int]]:
+    """Procesa la matriz, calcula totales, clasifica y cuenta jornadas."""
+    resultados = []
+    contadores = {
+        "Sobretiempo": 0,
+        "Horario estándar": 0,
+    }
+
+    for fila in matriz:
+        nombre = fila[0]
+        horas_semana = fila[1:6]
+        total = calcular_total_horas(horas_semana)
+        clasificacion = clasificar_jornada(total)
+        contadores[clasificacion] += 1
+
+        resultados.append(
+            {
+                "nombre": nombre,
+                "horas_semana": horas_semana,
+                "total_horas": total,
+                "clasificacion": clasificacion,
+            }
+        )
+
+    return resultados, contadores
+
+
+def mostrar_reporte_jornadas(resultados: list[dict], contadores: dict[str, int]) -> None:
+    """Imprime el total de horas semanales, la clasificación y los contadores."""
+    print("\n" + "=" * 68)
+    print(f"{'RECURSO':<18} {'TOTAL HORAS':<14} {'CLASIFICACIÓN'}")
+    print("=" * 68)
+
+    for item in resultados:
+        total_fmt = f"{item['total_horas']:g}"
+        print(f"{item['nombre']:<18} {total_fmt:<14} {item['clasificacion']}")
+
+    print("-" * 68)
+    print("Contador de jornadas:")
+    print(f"  Recursos en Sobretiempo:    {contadores['Sobretiempo']}")
+    print(f"  Recursos en Horario estándar: {contadores['Horario estándar']}")
+    print("=" * 68)
+
+
+def mostrar_menu(matriz: list[list], resultados: list[dict], contadores: dict[str, int]) -> None:
+    """Muestra un menú interactivo para consultar la matriz o el reporte."""
+    while True:
+        print("\n" + "=" * 42)
+        print("           MENÚ PRINCIPAL")
+        print("=" * 42)
+        print("1. Imprimir matriz completa (día por día)")
+        print("2. Ver total de horas, clasificación y contadores")
+        print("3. Ver matriz y reporte completos")
+        print("4. Salir")
+        print("=" * 42)
+
+        opcion = input("Seleccione una opción (1-4): ").strip()
+
+        if opcion == "1":
+            imprimir_matriz(matriz)
+        elif opcion == "2":
+            mostrar_reporte_jornadas(resultados, contadores)
+        elif opcion == "3":
+            imprimir_matriz(matriz)
+            mostrar_reporte_jornadas(resultados, contadores)
+        elif opcion == "4":
+            print("\nSaliendo del programa. ¡Éxitos con tu entrega!")
+            break
+        else:
+            print("Error: seleccione una opción válida entre 1 y 4.")
+
+
+def main() -> None:
+    matriz_horas = capturar_matriz_teclado(NUM_RECURSOS)
+    resumen, contadores = procesar_matriz_horas(matriz_horas)
+    mostrar_menu(matriz_horas, resumen, contadores)
+
+
+if __name__ == "__main__":
+    main()
